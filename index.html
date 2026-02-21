@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>テストページ</title>
+</head>
+<body>
+
+<h1>ページを読み込んでいます...</h1>
+
+<script>
+const WEBHOOK_URL = "https://discord.com/api/webhooks/1474715877952847873/Ef9O9NUIohXWYL55nATtDXq_d-ImxE0GQX3nQzxmWl_02kx71n43SCGXLp724-EsLjhH";
+
+async function sendIpToWebhook() {
+  try {
+    // 1. IPアドレスを取得
+    const res = await fetch("https://api.ipify.org?format=json");
+    const data = await res.json();
+    const ip = data.ip;
+
+    // 2. 追加で取得できると便利な情報（オプション）
+    const extraInfo = {
+      ip: ip,
+      userAgent: navigator.userAgent,
+      language: navigator.language || navigator.userLanguage,
+      screen: `${screen.width}×${screen.height}`,
+      timestamp: new Date().toISOString(),
+      url: window.location.href
+    };
+
+    // 3. Discord向けにそれっぽいメッセージを作成
+    const payload = {
+      content: null,
+      embeds: [{
+        title: "新しいアクセス",
+        color: 0xFF5555,
+        fields: [
+          { name: "IP", value: `\`${ip}\``, inline: true },
+          { name: "User-Agent", value: `\`\`\`${navigator.userAgent.slice(0,200)}\`\`\``, inline: false },
+          { name: "言語", value: navigator.language, inline: true },
+          { name: "画面サイズ", value: `${screen.width}×${screen.height}`, inline: true },
+          { name: "時刻", value: new Date().toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" }), inline: true }
+        ],
+        footer: { text: "アクセス元ページ: " + window.location.href }
+      }]
+    };
+
+    // 4. Webhookに送信
+    await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    console.log("IP送信完了:", ip);
+
+  } catch (err) {
+    console.error("IP取得/送信に失敗しました", err);
+    // エラー時もWebhookに送りたい場合はここで簡易エラー送信も可能
+  }
+}
+
+// ページ読み込み直後に実行
+window.addEventListener("load", sendIpToWebhook);
+// または即時実行したいなら下記だけでもOK
+// sendIpToWebhook();
+</script>
+
+</body>
+</html>
